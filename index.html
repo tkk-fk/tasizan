@@ -7,151 +7,115 @@
 <style>
   :root {
     /* 🔴 UD対応のレッド基調パレット */
-    --bg: #fff4f4;           /* やさしい桜色背景 */
-    --card: #ffffff;         /* カード白 */
-    --ink: #3f1e1e;          /* 深い赤茶（可読性◎） */
-    --accent: #d11d2e;       /* メイン赤 */
-    --accent-hover: #a41421; /* ホバー赤 */
-    --green: #22c55e;        /* 正解色（達成感の緑） */
-    --ring: #f0d5d6;         /* 枠線・境界線 */
-    --radius: 24px;
-    --shadow: 0 8px 32px rgba(0,0,0,.08);
-    --eq-shift: clamp(12px, 6vh, 140px);
+    --bg:#fff4f4; --card:#ffffff; --ink:#3f1e1e;
+    --accent:#d11d2e; --accent-hover:#a41421;
+    --green:#22c55e; --ring:#f0d5d6;
+    --radius:24px; --shadow:0 8px 32px rgba(0,0,0,.08);
   }
   *{ box-sizing:border-box }
   html,body{ height:100% }
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior:none;
   }
 
   .card{
     width:100%;
     height:100vh; height:100dvh;
-    display:grid; grid-template-rows: auto 1fr auto;
-    background: var(--card);
-    -webkit-tap-highlight-color: transparent;
+    display:grid; grid-template-rows:auto 1fr; /* 設定 + ステージのみ（フッターなし） */
+    background:var(--card);
   }
-  .card.playing{ cursor: pointer; }
+  .card.playing{ cursor:pointer; overflow:hidden; }
   .card.playing *{ user-select:none; }
 
   .header{
-    padding: clamp(16px, 3vw, 36px);
-    text-align: center;
-    border-bottom: none;
+    padding:clamp(16px,3vw,36px);
+    text-align:center;
   }
   .header h1{
-    margin: 0 0 clamp(10px, 2vw, 16px);
-    font-size: clamp(28px, 4vw, 48px);
-    color: var(--accent);
+    margin:0 0 clamp(10px,2vw,16px);
+    font-size:clamp(28px,4vw,48px);
+    color:var(--accent);
   }
-  .group{ margin: clamp(10px, 1.6vw, 16px) 0 clamp(14px, 2vw, 24px); }
+  .group{ margin:clamp(10px,1.6vw,16px) 0 clamp(14px,2vw,24px); }
   .group h2{
-    margin: 0 0 clamp(8px, 1.2vw, 12px);
-    font-size: clamp(14px, 1.8vw, 22px);
+    margin:0 0 clamp(8px,1.2vw,12px);
+    font-size:clamp(14px,1.8vw,22px);
     color:#6b2a2a; font-weight:700;
   }
-
   .dan-selector{
     display:grid; grid-template-columns:repeat(3,1fr);
-    gap: clamp(8px, 1.2vw, 16px);
-    margin-bottom: clamp(6px, 1vw, 12px);
-    padding: 0 clamp(4px, 1vw, 12px);
+    gap:clamp(8px,1.2vw,16px);
+    margin-bottom:clamp(6px,1vw,12px);
+    padding:0 clamp(4px,1vw,12px);
   }
-  .dan-actions{
-    display:flex; gap: clamp(8px, 1.2vw, 16px);
-    justify-content:center; margin-top: clamp(6px, 1vw, 12px);
-  }
-  .pill-row{
-    display:flex; flex-wrap:wrap; gap: clamp(8px, 1.2vw, 16px); justify-content:center;
-    padding: 0 clamp(4px, 1vw, 12px);
-  }
+  .dan-actions{ display:flex; gap:clamp(8px,1.2vw,16px); justify-content:center; margin-top:clamp(6px,1vw,12px); }
+  .pill-row{ display:flex; flex-wrap:wrap; gap:clamp(8px,1.2vw,16px); justify-content:center; padding:0 clamp(4px,1vw,12px); }
 
   .dan-btn,.pill,.mini-pill{
-    border:2px solid var(--ring); border-radius:16px;
-    background:#fff; color:var(--ink); cursor:pointer; transition:all .2s ease;
-    box-shadow: var(--shadow);
+    border:2px solid var(--ring); border-radius:16px; background:#fff; color:var(--ink);
+    cursor:pointer; transition:all .2s ease; box-shadow:var(--shadow);
   }
-  .dan-btn{
-    padding: clamp(12px, 2.2vw, 22px) 0;
-    font-size: clamp(28px, 4.8vw, 64px); font-weight: 800;
-  }
-  .pill{
-    padding: clamp(10px, 1.8vw, 18px) clamp(14px, 2.4vw, 28px);
-    font-size: clamp(18px, 2.6vw, 32px); font-weight: 700;
-  }
-  .mini-pill{
-    padding: clamp(6px, 1.2vw, 10px) clamp(10px, 2vw, 16px);
-    font-size: clamp(14px, 1.8vw, 22px); font-weight: 600;
-  }
-  .dan-btn:hover,.pill:hover,.mini-pill:hover{ background:#fff5f5; transform: translateY(-2px); }
+  .dan-btn{ padding:clamp(12px,2.2vw,22px) 0; font-size:clamp(28px,4.8vw,64px); font-weight:800; }
+  .pill{ padding:clamp(10px,1.8vw,18px) clamp(14px,2.4vw,28px); font-size:clamp(18px,2.6vw,32px); font-weight:700; }
+  .mini-pill{ padding:clamp(6px,1.2vw,10px) clamp(10px,2vw,16px); font-size:clamp(14px,1.8vw,22px); font-weight:600; }
+  .dan-btn:hover,.pill:hover,.mini-pill:hover{ background:#fff5f5; transform:translateY(-2px); }
   .selected{ background:var(--accent); color:#fff; border-color:var(--accent); transform:scale(1.05); }
 
   .btn{
     border:none; border-radius:99px;
-    padding: clamp(12px, 2.2vw, 24px) clamp(24px, 4vw, 48px);
-    font-size: clamp(22px, 3.2vw, 40px); font-weight: 800;
-    background: var(--accent); color:#fff; cursor:pointer; transition: background-color .2s ease;
-    box-shadow: var(--shadow);
+    padding:clamp(12px,2.2vw,24px) clamp(24px,4vw,48px);
+    font-size:clamp(22px,3.2vw,40px); font-weight:800;
+    background:var(--accent); color:#fff; cursor:pointer; transition:background-color .2s ease; box-shadow:var(--shadow);
   }
-  .btn:hover{ background: var(--accent-hover); }
+  .btn:hover{ background:var(--accent-hover); }
   .btn:disabled{ opacity:.5; cursor:not-allowed }
 
+  /* ── 問題だけのステージ ─────────────────────── */
   .stage{
     position:relative;
-    display:grid; place-items:center;
-    padding: clamp(16px, 3vw, 36px);
+    display:grid; place-items:center;   /* 水平＆垂直中央 */
+    padding:clamp(16px,3vw,36px);
+    min-height:0;
+    touch-action:manipulation;
   }
+  /* プレイ中は画面全体の固定オーバーレイにして厳密中央 */
+  .card.playing .stage{
+    position:fixed; inset:0; z-index:10;
+    display:grid; place-items:center;
+    background:var(--card);
+    height:100svh; height:100dvh;      /* iOS/Android のアドレスバー対策 */
+    padding:clamp(16px,3vw,36px);
+  }
+
   .eq{
     display:flex; align-items:center; justify-content:center;
-    gap: clamp(16px, 4vw, 48px);
-    font-weight: 900; line-height: 1.1;
-    transform: translateY(var(--eq-shift));
+    gap:clamp(16px,4vw,48px);
+    font-weight:900; line-height:1.1;
   }
-  .piece{ font-size: clamp(80px, 16vw, 260px); }
+  .piece{ font-size:clamp(80px,16vw,260px); }
 
+  /* 答えはタップまで非表示 */
   .ans{
-    font-size: clamp(80px, 16vw, 260px);
-    color: var(--green);
-    display:none;
-    transform: scale(0.5); 
-    opacity:0;
-    transition: all .3s cubic-bezier(0.34,1.56,0.64,1);
+    font-size:clamp(80px,16vw,260px);
+    color:var(--green);
+    display:none; transform:scale(.5); opacity:0;
+    transition:all .3s cubic-bezier(.34,1.56,.64,1);
   }
-  .ans.show{ 
-    display:inline;
-    transform: scale(1); 
-    opacity:1; 
-  }
-
-  .footer{
-    display:flex; justify-content:center; align-items:center;
-    padding: clamp(12px, 2.4vw, 28px);
-    border-top: none;
-  }
-  .progress{
-    display:flex; flex-wrap: wrap; justify-content: center; align-items:center;
-    gap: clamp(6px, 1.4vw, 18px);
-    max-width: min(1400px, 92vw);
-  }
-  .progress span{
-    font-size: clamp(22px, 3.2vw, 42px);
-    transition: transform .2s ease;
-  }
-  .progress span.on{ transform: scale(1.25); }
+  .ans.show{ display:inline; transform:scale(1); opacity:1; }
 
   .hidden{ display:none; }
 </style>
 </head>
 <body>
   <main class="card" role="application" aria-label="たしざんフラッシュカード">
-    <!-- ヘッダー -->
+    <!-- 設定ヘッダー -->
     <section class="header" id="header">
       <h1>たしざんれんしゅう</h1>
       <div class="group">
-        <h2>たすかず をえらぶ（なんこでもOK）<br>
-          
-        </h2>
+        <h2>たすかず をえらぶ（なんこでもOK）</h2>
         <div class="dan-selector" id="dan-selector"></div>
         <div class="dan-actions">
           <button class="mini-pill" id="select-all">ぜんぶ</button>
@@ -183,7 +147,7 @@
       <button class="btn" id="start" disabled>スタート</button>
     </section>
 
-    <!-- ステージ -->
+    <!-- プレイ画面（問題のみ） -->
     <section class="stage hidden" id="stage" aria-live="polite">
       <div class="eq" id="eq">
         <span class="piece" id="L"></span>
@@ -193,11 +157,6 @@
         <span class="ans" id="A"></span>
       </div>
     </section>
-
-    <!-- フッター -->
-    <section class="footer hidden" id="footer">
-      <div class="progress" id="progress"></div>
-    </section>
   </main>
 
 <script>
@@ -206,16 +165,14 @@
 
   const card = document.querySelector('.card');
   const header = $('header');
-  const stage = $('stage');
-  const footer = $('footer');
+  const stage  = $('stage');
   const danSelector = $('dan-selector');
   const selectAllBtn = $('select-all');
-  const clearAllBtn = $('clear-all');
-  const modeRow = $('mode-row');
+  const clearAllBtn  = $('clear-all');
+  const modeRow  = $('mode-row');
   const countRow = $('count-row');
   const startBtn = $('start');
   let L = $('L'), R = $('R'), A = $('A');
-  const progress = $('progress');
 
   let problems = [];
   let idx = 0;
@@ -223,9 +180,9 @@
   let running = false;
   let selectedDans = [];
   let selectedMode = 'rand';
-  let selectedCount = 18; // ← 既定を18に
+  let selectedCount = 18;
 
-  // 段ボタン生成（0〜9）
+  // たす数ボタン（0〜9）
   for (let i = 0; i <= 9; i++) {
     const btn = document.createElement('button');
     btn.className = 'dan-btn';
@@ -242,10 +199,8 @@
   }
 
   danSelector.addEventListener('click', (e) => {
-    const btn = e.target.closest('.dan-btn');
-    if (!btn) return;
-    btn.classList.toggle('selected');
-    refreshSelectedDans();
+    const btn = e.target.closest('.dan-btn'); if (!btn) return;
+    btn.classList.toggle('selected'); refreshSelectedDans();
   });
   selectAllBtn.addEventListener('click', () => {
     danSelector.querySelectorAll('.dan-btn').forEach(b => b.classList.add('selected'));
@@ -257,21 +212,17 @@
   });
 
   modeRow.addEventListener('click', (e) => {
-    const b = e.target.closest('.pill');
-    if (!b) return;
+    const b = e.target.closest('.pill'); if (!b) return;
     modeRow.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
-    b.classList.add('selected');
-    selectedMode = b.dataset.mode;
+    b.classList.add('selected'); selectedMode = b.dataset.mode;
   });
   countRow.addEventListener('click', (e) => {
-    const b = e.target.closest('.pill');
-    if (!b) return;
+    const b = e.target.closest('.pill'); if (!b) return;
     countRow.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
-    b.classList.add('selected');
-    selectedCount = parseInt(b.dataset.count, 10);
+    b.classList.add('selected'); selectedCount = parseInt(b.dataset.count, 10);
   });
 
-  // たし算の問題を作成（b は選んだだん 0〜9、a は 1〜9）
+  // たし算の問題を作成（b は選んだ たす数 0〜9、a は 1〜9）
   function createProblems(dans, count, mode) {
     const list = [];
     if (mode === 'seq') {
@@ -290,16 +241,7 @@
     return list;
   }
 
-  function renderProgress() {
-    progress.innerHTML = '';
-    for (let i = 0; i < problems.length; i++) {
-      const star = document.createElement('span');
-      star.textContent = '⭐';
-      if (i < idx || (i === idx && showingAnswer)) star.classList.add('on');
-      progress.appendChild(star);
-    }
-  }
-
+  // 表示
   function showProblem() {
     const { a, b, answer } = problems[idx];
     L.textContent = a;
@@ -309,16 +251,12 @@
     A.classList.remove('show');
     A.style.display = "none";
     showingAnswer = false;
-    renderProgress();
   }
 
   function showAnswer() {
     A.style.display = "inline";
-    requestAnimationFrame(() => {
-      A.classList.add('show');
-    });
+    requestAnimationFrame(() => A.classList.add('show'));
     showingAnswer = true;
-    renderProgress();
   }
 
   function nextProblem() {
@@ -330,48 +268,43 @@
     problems = createProblems(selectedDans, selectedCount, selectedMode);
     idx = 0; running = true;
 
-    header.classList.add('hidden');
-    stage.classList.remove('hidden');
-    footer.classList.remove('hidden');
-    card.classList.add('playing');
+    header.classList.add('hidden');     // 設定を隠す
+    stage.classList.remove('hidden');   // ステージ表示
+    card.classList.add('playing');      // 画面固定＆中央寄せ
     showProblem();
   }
 
   function finishGame() {
     running = false;
-    card.classList.remove('playing');
     stage.innerHTML = `
       <div class="done" style="text-align:center;">
         <div style="font-size: clamp(48px, 8vw, 100px); margin-bottom: 12px;">🏅</div>
         <h2 style="font-size: clamp(28px, 4vw, 56px); color: var(--accent); margin: 0 0 8px;">よくできました！</h2>
         <p style="font-size: clamp(18px, 2.4vw, 28px); margin: 0 0 16px;">
-          ${selectedDans.join('・')} のけいさんで ${problems.length}もん がんばったね！
+          ${selectedDans.join('・')} を使って ${problems.length}もん がんばったね！
         </p>
         <div style="display:flex; gap: clamp(10px, 2vw, 18px); justify-content:center;">
-          <button class="btn ghost" id="again" style="background:#ffe9ea; color:var(--ink);">
-            もういっかい
-          </button>
-          <button class="btn" id="reset">さいしょから</button>
+          <button class="btn" id="again" style="background:#ffe9ea; color:var(--ink);">もういっかい</button>
+          <button class="btn" id="reset">もどる</button>
         </div>
       </div>
     `;
-    footer.classList.add('hidden');
+    // playing のままなので終了画面も中央に表示される
     $('again').onclick = () => location.reload();
     $('reset').onclick = () => location.reload();
   }
 
-  // 画面クリック：答え表示 → 次の問題
+  // 1タップ：答え表示／2タップ：次へ
   card.addEventListener('click', () => {
     if (!running) return;
     if (!showingAnswer) showAnswer(); else nextProblem();
   });
 
-  // スタート
+  // スタート（バブリング抑止）
   startBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (selectedDans.length) startGame();
   });
-
 })();
 </script>
 </body>
