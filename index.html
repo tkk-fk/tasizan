@@ -97,7 +97,6 @@
   }
   .piece{ font-size:clamp(80px,16vw,260px); }
 
-  /* 答えはタップまで非表示 */
   .ans{
     font-size:clamp(80px,16vw,260px);
     color:var(--green);
@@ -107,6 +106,11 @@
   .ans.show{ display:inline; transform:scale(1); opacity:1; }
 
   .hidden{ display:none; }
+
+  /* 終了オーバーレイ（stageの上に重ねる） */
+  .overlay{
+    position:absolute; inset:0; display:grid; place-items:center; background:var(--card);
+  }
 </style>
 </head>
 <body>
@@ -156,6 +160,7 @@
         <span class="piece" id="E">=</span>
         <span class="ans" id="A"></span>
       </div>
+      <!-- 終了時はこの上に .overlay を載せます -->
     </section>
   </main>
 
@@ -175,6 +180,7 @@
   let L = $('L'), R = $('R'), A = $('A');
 
   let problems = [];
+  let lastProblems = null;  // ← 直近の問題セットを保持（もういっかい用）
   let idx = 0;
   let showingAnswer = false;
   let running = false;
@@ -228,20 +234,19 @@
     if (mode === 'seq') {
       for (let i = 0; i < count; i++) {
         const b = dans[i % dans.length];
-        const a = ((Math.floor(i / dans.length)) % 9) + 1;
+        const a = ((Math.floor(i / dans.length)) % 9) + 1; // 1..9 を周回
         list.push({ a, b, answer: a + b });
       }
     } else {
       for (let i = 0; i < count; i++) {
         const b = dans[Math.floor(Math.random()*dans.length)];
-        const a = Math.floor(Math.random()*9) + 1;
+        const a = Math.floor(Math.random()*9) + 1; // 1..9
         list.push({ a, b, answer: a + b });
       }
     }
     return list;
   }
 
-  // 表示
   function showProblem() {
     const { a, b, answer } = problems[idx];
     L.textContent = a;
@@ -264,19 +269,31 @@
     else finishGame();
   }
 
+  function removeOverlay(){
+    const ov = stage.querySelector('.overlay');
+    if (ov) ov.remove();
+  }
+
   function startGame() {
     problems = createProblems(selectedDans, selectedCount, selectedMode);
+    lastProblems = problems.map(p => ({...p})); // 同じ順で復習できるよう保存
+
     idx = 0; running = true;
 
     header.classList.add('hidden');     // 設定を隠す
     stage.classList.remove('hidden');   // ステージ表示
     card.classList.add('playing');      // 画面固定＆中央寄せ
+    removeOverlay();                    // 念のため前回オーバーレイを消す
     showProblem();
   }
 
   function finishGame() {
     running = false;
-    stage.innerHTML = `
+
+    removeOverlay();
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.innerHTML = `
       <div class="done" style="text-align:center;">
         <div style="font-size: clamp(48px, 8vw, 100px); margin-bottom: 12px;">🏅</div>
         <h2 style="font-size: clamp(28px, 4vw, 56px); color: var(--accent); margin: 0 0 8px;">よくできました！</h2>
@@ -289,9 +306,27 @@
         </div>
       </div>
     `;
-    // playing のままなので終了画面も中央に表示される
-    $('again').onclick = () => location.reload();
-    $('reset').onclick = () => location.reload();
+    stage.appendChild(ov);
+
+    // ▶ もういっかい：同じ問題セットを最初から（クリック伝播を止める）
+    ov.querySelector('#again').addEventListener('click', (e) => {
+      e.stopPropagation();
+      problems = lastProblems.map(p => ({...p}));
+      idx = 0;
+      removeOverlay();
+      running = true;
+      showProblem();
+    });
+
+    // ▶ もどる：設定画面へ（クリック伝播を止める）
+    ov.querySelector('#reset').addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeOverlay();
+      running = false;
+      card.classList.remove('playing');
+      stage.classList.add('hidden');
+      header.classList.remove('hidden'); // 選択状態は保持
+    });
   }
 
   // 1タップ：答え表示／2タップ：次へ
