@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-<title>わくわく！たしざんカード</title>
+<title>たしざんフラッシュカード</title>
 <style>
   :root {
     /* 🔴 UD対応のレッド基調パレット */
@@ -110,14 +110,30 @@
   /* 終了オーバーレイ（stageの上に重ねる） */
   .overlay{
     position:absolute; inset:0; display:grid; place-items:center; background:var(--card);
+    z-index:30;  /* プレイ中のもどるボタンより前面に */
   }
+
+  /* プレイ中の「もどる」ボタン（左上の角・タップを邪魔しない） */
+  .back-btn{
+    position:absolute; z-index:20;
+    top:max(12px, env(safe-area-inset-top));
+    left:max(12px, env(safe-area-inset-left));
+    border:2px solid var(--ring); border-radius:99px;
+    background:#fff; color:var(--accent);
+    font-family:inherit; font-weight:800;
+    font-size:clamp(15px,2vw,22px);
+    padding:clamp(8px,1.4vw,12px) clamp(14px,2.2vw,22px);
+    box-shadow:var(--shadow); cursor:pointer;
+    transition:background-color .2s ease;
+  }
+  .back-btn:hover{ background:#fff5f5; }
 </style>
 </head>
 <body>
   <main class="card" role="application" aria-label="たしざんフラッシュカード">
     <!-- 設定ヘッダー -->
     <section class="header" id="header">
-      <h1>たしざんれんしゅう</h1>
+      <h1>たしざんフラッシュカード</h1>
       <div class="group">
         <h2>たすかず をえらぶ（なんこでもOK）</h2>
         <div class="dan-selector" id="dan-selector"></div>
@@ -131,6 +147,7 @@
         <div class="pill-row" id="mode-row">
           <button class="pill selected" data-mode="rand">ランダム</button>
           <button class="pill" data-mode="seq">順番</button>
+          <button class="pill" id="limit10" data-toggle="limit10">10まで</button>
         </div>
       </div>
       <div class="group">
@@ -146,6 +163,7 @@
           <button class="pill" data-count="72">72</button>
           <button class="pill" data-count="81">81</button>
           <button class="pill" data-count="90">90</button>
+          <button class="pill" data-count="all">ぜんぶ</button>
         </div>
       </div>
       <button class="btn" id="start" disabled>スタート</button>
@@ -153,6 +171,7 @@
 
     <!-- プレイ画面（問題のみ） -->
     <section class="stage hidden" id="stage" aria-live="polite">
+      <button class="back-btn hidden" id="back" type="button" aria-label="せっていにもどる">← もどる</button>
       <div class="eq" id="eq">
         <span class="piece" id="L"></span>
         <span class="piece" id="X">＋</span>
@@ -177,6 +196,7 @@
   const modeRow  = $('mode-row');
   const countRow = $('count-row');
   const startBtn = $('start');
+  const backBtn  = $('back');
   let L = $('L'), R = $('R'), A = $('A');
 
   let problems = [];
@@ -187,6 +207,7 @@
   let selectedDans = [];
   let selectedMode = 'rand';
   let selectedCount = 18;
+  let limit10 = false;       // 「10まで」トグルの状態（答えを10以下にしぼる）
 
   // たす数ボタン（0〜9）
   for (let i = 0; i <= 9; i++) {
@@ -219,29 +240,72 @@
 
   modeRow.addEventListener('click', (e) => {
     const b = e.target.closest('.pill'); if (!b) return;
-    modeRow.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
+
+    // 「10まで」は出題順とは別の独立トグル
+    if (b.id === 'limit10') {
+      b.classList.toggle('selected');
+      limit10 = b.classList.contains('selected');
+      return;
+    }
+
+    // ランダム／順番 は単一選択（10までボタンは除外）
+    modeRow.querySelectorAll('.pill:not(#limit10)').forEach(p=>p.classList.remove('selected'));
     b.classList.add('selected'); selectedMode = b.dataset.mode;
   });
   countRow.addEventListener('click', (e) => {
     const b = e.target.closest('.pill'); if (!b) return;
     countRow.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
-    b.classList.add('selected'); selectedCount = parseInt(b.dataset.count, 10);
+    b.classList.add('selected');
+    selectedCount = (b.dataset.count === 'all') ? 'all' : parseInt(b.dataset.count, 10);
   });
 
-  // たし算の問題を作成（b は選んだ たす数 0〜9、a は 1〜9）
-  function createProblems(dans, count, mode) {
+  // 配列をシャッフル（Fisher–Yates）
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // 出題できる問題（a + b）の組をすべて作る
+  //   b … 選んだ たす数（0〜9）、a … 1〜9
+  //   limit が true のときは「答えが10以下」の組だけ
+  //   並び順は a昇順 → たす数 の順（順番モードの並びになる）
+  function buildPool(dans, limit) {
+    const pool = [];
+    for (let a = 1; a <= 9; a++) {
+      for (const b of dans) {
+        if (!limit || a + b <= 10) pool.push({ a, b, answer: a + b });
+      }
+    }
+    return pool;
+  }
+
+  // 問題リストを作成
+  function createProblems(dans, count, mode, limit) {
+    const pool = buildPool(dans, limit);
+    if (pool.length === 0) return [];
+
+    // 「ぜんぶ」：選んだ問題をすべて1回ずつ
+    if (count === 'all') {
+      const all = pool.map(p => ({ ...p }));
+      return (mode === 'rand') ? shuffle(all) : all;
+    }
+
     const list = [];
     if (mode === 'seq') {
-      for (let i = 0; i < count; i++) {
-        const b = dans[i % dans.length];
-        const a = ((Math.floor(i / dans.length)) % 9) + 1; // 1..9 を周回
-        list.push({ a, b, answer: a + b });
-      }
+      // 順番：プールを循環して必要数ぶん出す
+      for (let i = 0; i < count; i++) list.push({ ...pool[i % pool.length] });
     } else {
+      // ランダム：直前と同じ問題は避ける
+      let prev = -1;
       for (let i = 0; i < count; i++) {
-        const b = dans[Math.floor(Math.random()*dans.length)];
-        const a = Math.floor(Math.random()*9) + 1; // 1..9
-        list.push({ a, b, answer: a + b });
+        let j;
+        do { j = Math.floor(Math.random() * pool.length); }
+        while (pool.length > 1 && j === prev);
+        prev = j;
+        list.push({ ...pool[j] });
       }
     }
     return list;
@@ -274,14 +338,25 @@
     if (ov) ov.remove();
   }
 
+  // 設定画面へもどる（選択状態は保持）
+  function backToSettings(){
+    removeOverlay();
+    running = false;
+    card.classList.remove('playing');
+    stage.classList.add('hidden');
+    backBtn.classList.add('hidden');
+    header.classList.remove('hidden');
+  }
+
   function startGame() {
-    problems = createProblems(selectedDans, selectedCount, selectedMode);
+    problems = createProblems(selectedDans, selectedCount, selectedMode, limit10);
     lastProblems = problems.map(p => ({...p})); // 同じ順で復習できるよう保存
 
     idx = 0; running = true;
 
     header.classList.add('hidden');     // 設定を隠す
     stage.classList.remove('hidden');   // ステージ表示
+    backBtn.classList.remove('hidden'); // プレイ中のもどるボタンを表示
     card.classList.add('playing');      // 画面固定＆中央寄せ
     removeOverlay();                    // 念のため前回オーバーレイを消す
     showProblem();
@@ -289,6 +364,7 @@
 
   function finishGame() {
     running = false;
+    backBtn.classList.add('hidden');   // 終了画面では専用のもどるを使う
 
     removeOverlay();
     const ov = document.createElement('div');
@@ -314,6 +390,7 @@
       problems = lastProblems.map(p => ({...p}));
       idx = 0;
       removeOverlay();
+      backBtn.classList.remove('hidden');  // プレイ中のもどるを再表示
       running = true;
       showProblem();
     });
@@ -321,11 +398,7 @@
     // ▶ もどる：設定画面へ（クリック伝播を止める）
     ov.querySelector('#reset').addEventListener('click', (e) => {
       e.stopPropagation();
-      removeOverlay();
-      running = false;
-      card.classList.remove('playing');
-      stage.classList.add('hidden');
-      header.classList.remove('hidden'); // 選択状態は保持
+      backToSettings();
     });
   }
 
@@ -339,6 +412,12 @@
   startBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (selectedDans.length) startGame();
+  });
+
+  // プレイ中の「もどる」：設定へ戻る（カードのタップ＝答え／次へ を発火させない）
+  backBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    backToSettings();
   });
 })();
 </script>
